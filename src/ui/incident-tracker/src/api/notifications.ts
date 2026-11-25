@@ -33,6 +33,15 @@ export interface InboxListParams {
   offset?: number;
 }
 
+/**
+ * The inbox is one per user across every Odo app. Current's own
+ * notifications are enqueued with this source_service (the API service's
+ * enqueue payloads), so the bell lists, counts and clears only those and
+ * leaves other apps' alone. An odo-notify older than the scoped inbox
+ * ignores the field and shows every app's, as before.
+ */
+const SOURCE_SERVICE = 'current';
+
 class NotificationsApi {
   /**
    * Get notifications for the current user
@@ -41,6 +50,7 @@ class NotificationsApi {
     return await notifyPost<InboxListResponse>('/inbox/list', {
       limit: params.limit ?? 50,
       offset: params.offset ?? 0,
+      source_service: SOURCE_SERVICE,
     });
   }
 
@@ -55,7 +65,7 @@ class NotificationsApi {
    * Mark all notifications as read
    */
   async markAllRead(): Promise<void> {
-    await notifyPost('/inbox/mark-all-read', {});
+    await notifyPost('/inbox/mark-all-read', { source_service: SOURCE_SERVICE });
   }
 
   /**
@@ -69,7 +79,7 @@ class NotificationsApi {
    * Dismiss all notifications
    */
   async dismissAll(): Promise<void> {
-    await notifyPost('/inbox/dismiss-all', {});
+    await notifyPost('/inbox/dismiss-all', { source_service: SOURCE_SERVICE });
   }
 }
 
