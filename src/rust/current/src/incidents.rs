@@ -19,6 +19,7 @@ use crate::entity::{
     incident_template_map, incidents, involved_parties, patron_ban, patrons, sub_locations,
 };
 use crate::review::{self, ReviewActionFlags};
+use crate::service_points;
 use crate::settings::{self, MoveReviewMode};
 
 // ---------------------------------------------------------------------------
@@ -1546,6 +1547,10 @@ pub async fn create_incident(
         "CreateIncident"
     );
 
+    // An incident records where something happened: a library service
+    // point, not a region, a locker or a partner's site.
+    service_points::require_service_point_by_uuid(&state, params.org_unit).await?;
+
     // Validate attachment ids against odo-asset before opening the txn, so
     // the network round-trip doesn't hold the transaction open (same reason
     // the permission check above runs pre-txn).
@@ -2543,14 +2548,13 @@ pub async fn move_incident(
     }
 
     // Unlike the usual best-effort label lookups, the destination must
-    // resolve: an unknown uuid (or odo-org being down) fails the move.
-    let to_label = state
-        .org_client
-        .get_unit_detail_by_uuid(&to_org)
-        .await?
-        .get("org_unit")
-        .and_then(|u| u.get("label"))
-        .and_then(|v| v.as_str())
+    // resolve: an unknown uuid (or odo-org being down) fails the move. It
+    // must also be a library service point, as on create.
+    let to_detail = state.org_client.get_unit_detail_by_uuid(&to_org).await?;
+    let to_unit = &to_detail["org_unit"];
+    service_points::require_service_point(to_unit)?;
+    let to_label = to_unit["label"]
+        .as_str()
         .map(str::to_string)
         .unwrap_or_else(|| to_org.to_string());
     let from_label = fetch_org_label(&state, from_org)

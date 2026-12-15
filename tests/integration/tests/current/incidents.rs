@@ -131,6 +131,42 @@ async fn create_incident_minimal_succeeds() {
     assert!(data["occurred_at"].is_string(), "expected occurred_at timestamp");
 }
 
+/// Incidents are filed only at library service points: units whose type
+/// is a building, mobile or online service run by the library (odo 017).
+/// SUPP, BKMB, ONLN and HCC are odo's demo units of each kind (odo-demo
+/// 003).
+#[tokio::test]
+async fn incidents_are_filed_only_at_library_service_points() {
+    let c = client();
+    let token = login_token(&c, &COORD).await;
+    let create = |code: &'static str| {
+        let c = c.clone();
+        let token = token.clone();
+        async move {
+            c.post(format!("{}/api/v1/current/incident/create", current_base()))
+                .json(&json!({
+                    "org_unit": unit_by_code(code).await,
+                    "title": format!("filed at {code}"),
+                    "description": "Created by integration test",
+                }))
+                .headers(auth_header(&token))
+                .send()
+                .await
+                .unwrap()
+                .status()
+        }
+    };
+
+    // A locker (a device), a division (a grouping) and a partner's site.
+    for code in ["MAINL", "SUPP", "HCC"] {
+        assert_eq!(create(code).await, 400, "{code} must be refused");
+    }
+    // A bookmobile and an online service are service points, like a branch.
+    for code in ["BKMB", "ONLN"] {
+        assert_eq!(create(code).await, 200, "{code} must be accepted");
+    }
+}
+
 #[tokio::test]
 async fn create_incident_roundtrips_through_get() {
     let c = client();

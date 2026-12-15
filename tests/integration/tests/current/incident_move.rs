@@ -4,7 +4,8 @@ use serde_json::{Value, json};
 // incident/move: relocating an incident to another org unit. MAIN has the
 // e2e review chain (MANAGER level 1, COORD final). HILL starts with none,
 // but reviews.rs saves chains there, so a test that needs a location
-// without a chain uses the root, OLS, which never gets one.
+// without a chain uses LAKE, which no test gives one. (Not the root: an
+// incident can only move to a library service point.)
 
 /// incident-data @ root: read-only, holds no write permission anywhere.
 const DATA: TestUser = TestUser {
@@ -334,6 +335,23 @@ async fn move_draft_relocates_and_logs() {
     assert!(reviews.as_array().unwrap().is_empty());
 }
 
+/// An incident moves only to a library service point, as it is created
+/// at one: not a locker, a division (a grouping) or a partner's site.
+#[tokio::test]
+async fn move_to_a_unit_that_is_not_a_service_point_is_refused() {
+    let c = client();
+    let staff = login_token(&c, &STAFF).await;
+    let (id, _) = create_incident(&c, &staff, "move-to-non-service-point").await;
+
+    for code in ["MAINL", "SUPP", "HCC"] {
+        let resp = move_incident(&c, &staff, json!({"id": id, "org_unit": unit_by_code(code).await})).await;
+        assert_eq!(resp.status(), 400, "move to {code} must be refused");
+    }
+
+    let got = post_ok(&c, &staff, "incident/get", json!({"id": id})).await;
+    assert_eq!(got["org_unit"].as_str(), Some(unit_by_code("MAIN").await.as_str()));
+}
+
 // --- review interaction ---
 
 #[tokio::test]
@@ -352,7 +370,7 @@ async fn move_in_review_to_location_without_chain_returns_to_draft() {
     let resp = move_incident(
         &c,
         &staff,
-        json!({"id": id, "org_unit": unit_by_code("OLS").await}),
+        json!({"id": id, "org_unit": unit_by_code("LAKE").await}),
     )
     .await;
     assert_eq!(resp.status(), 200);
