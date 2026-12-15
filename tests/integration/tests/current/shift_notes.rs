@@ -49,12 +49,6 @@ async fn root() -> String {
     unit_by_code("OLS").await
 }
 
-/// Main Street Locker — a Locker, the demo tree's non-staffed unit type.
-/// Entries cannot be filed here.
-async fn unstaffed_unit() -> String {
-    unit_by_code("MAINL").await
-}
-
 const TYPE_PATRON_BEHAVIOR: i64 = 1;
 const TYPE_REFERENCE_QUESTION: i64 = 2;
 const TYPE_BUILDING_UPDATE: i64 = 3;
@@ -959,45 +953,50 @@ async fn create_rejects_bad_input() {
     }
 }
 
-/// A Region is an organizational grouping, not a place someone works, so
-/// an entry cannot be filed there. Regions carry can_have_staff = FALSE
-/// (migration 103) and the server defers to that flag rather than
-/// hardcoding type names.
+/// Entries are filed only at library service points: units whose type is
+/// a building, mobile or online service run by the library. The server
+/// decides by the type's presence and operator (odo 017), never its name.
+/// SUPP, BKMB, ONLN and HCC are odo's demo units of each kind (odo-demo
+/// 003).
 #[tokio::test]
-async fn entries_cannot_be_filed_at_an_unstaffed_unit() {
+async fn entries_are_filed_only_at_library_service_points() {
     let c = client();
     let token = login_token(&c, &COORD).await;
 
-    let resp = c
-        .post(format!("{}/api/v1/current/shift-note/create", current_base()))
-        .json(&json!({
-            "org_unit": unstaffed_unit().await,
-            "type": TYPE_PATRON_BEHAVIOR,
-            "notes": "filed at a region",
-        }))
-        .headers(auth_header(&token))
-        .send()
-        .await
-        .unwrap();
+    // A locker (a device), a division (a grouping) and a partner's site.
+    for code in ["MAINL", "SUPP", "HCC"] {
+        let resp = c
+            .post(format!("{}/api/v1/current/shift-note/create", current_base()))
+            .json(&json!({
+                "org_unit": unit_by_code(code).await,
+                "type": TYPE_PATRON_BEHAVIOR,
+                "notes": format!("filed at {code}"),
+            }))
+            .headers(auth_header(&token))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(
+            resp.status(),
+            400,
+            "{code} is not a library service point and must be rejected"
+        );
+    }
 
-    assert_eq!(
-        resp.status(),
-        400,
-        "a Region is not a staffed location and must be rejected"
-    );
-
-    // The same entry at a branch under that region is fine.
-    let id = create_note(
-        &c,
-        &token,
-        json!({
-            "org_unit": branch().await,
-            "type": TYPE_PATRON_BEHAVIOR,
-            "notes": "filed at a branch",
-        }),
-    )
-    .await;
-    delete_note(&c, &token, id).await;
+    // A branch, a bookmobile and an online service are.
+    for org_unit in [branch().await, unit_by_code("BKMB").await, unit_by_code("ONLN").await] {
+        let id = create_note(
+            &c,
+            &token,
+            json!({
+                "org_unit": org_unit,
+                "type": TYPE_PATRON_BEHAVIOR,
+                "notes": "filed at a service point",
+            }),
+        )
+        .await;
+        delete_note(&c, &token, id).await;
+    }
 }
 
 #[tokio::test]

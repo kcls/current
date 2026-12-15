@@ -7,7 +7,7 @@ import {
 } from '@mui/material';
 import { SubdirectoryArrowRight as SubdirectoryArrowRightIcon } from '@mui/icons-material';
 import { useLocations } from '../../contexts/location-context';
-import { authApi as coreAuthApi } from '@core';
+import { authApi as coreAuthApi, isLibraryServicePoint } from '@core';
 import { buildLocationMap, getRegionOrgUnit } from '../utils/location-utils';
 
 interface LocationSelectorProps {
@@ -21,12 +21,12 @@ interface LocationSelectorProps {
   autoSetDefault?: boolean;
   disableClearable?: boolean;
   /**
-   * Only allow units whose type has can_have_staff. Non-staff units
-   * (Regions, Root, Lockers) stay visible but unselectable, so the
-   * hierarchy still reads correctly — hiding them leaves branches
-   * indented under nothing.
+   * Only allow library service points (isLibraryServicePoint): units
+   * where staff work. The rest (regions, divisions, lockers, partner
+   * sites) stay visible but unselectable, so the hierarchy still reads
+   * correctly — hiding them leaves branches indented under nothing.
    */
-  staffedOnly?: boolean;
+  servicePointsOnly?: boolean;
 }
 
 const LocationSelector: React.FC<LocationSelectorProps> = ({
@@ -39,7 +39,7 @@ const LocationSelector: React.FC<LocationSelectorProps> = ({
   sx = {},
   autoSetDefault = true,
   disableClearable = true,
-  staffedOnly = false
+  servicePointsOnly = false
 }) => {
   const { locations } = useLocations();
 
@@ -118,7 +118,7 @@ const LocationSelector: React.FC<LocationSelectorProps> = ({
       selectOnFocus
       getOptionLabel={(option) => option.display_label || option.label}
       getOptionDisabled={(option) =>
-        staffedOnly && option.unit_type_object?.can_have_staff !== true
+        servicePointsOnly && !isLibraryServicePoint(option.unit_type_object)
       }
       renderOption={(props, option) => {
         const { key, ...otherProps } = props as any;

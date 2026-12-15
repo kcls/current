@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/auth-context';
 import { useLocations } from '../../contexts/location-context';
-import { orgUnitApi } from '@core/api/org-units';
+import { isLibraryServicePoint, orgUnitApi } from '@core/api/org-units';
 import { MANAGER_ROLES } from '../utils/roles';
 import type { OrgUnit } from '../../types';
 
@@ -13,8 +13,8 @@ interface UseManageableLocationsReturn {
 
 /**
  * Hook to get locations that the current user can manage based on their roles.
- * Returns org units where user has manager roles, filtered to only include
- * locations that can have patrons (e.g., branches, not administrative units).
+ * Returns org units where user has manager roles, filtered to the library
+ * service points incidents can be filed at (not regions or lockers).
  */
 export function useManageableLocations(): UseManageableLocationsReturn {
   const { user } = useAuth();
@@ -39,7 +39,7 @@ export function useManageableLocations(): UseManageableLocationsReturn {
           [...MANAGER_ROLES]
         ) as OrgUnit[];
         const filtered = byRoles.filter(
-          (loc: OrgUnit) => loc.unit_type_object?.can_have_patrons === true
+          (loc: OrgUnit) => isLibraryServicePoint(loc.unit_type_object)
         );
         setManageableLocations(filtered);
       } catch (err) {

@@ -3,6 +3,7 @@
 
 import type { RoleAssignment } from '@core';
 import type { FileUploadResponse } from '@core/api/upload';
+import type { OrgUnitType } from '@core/api/org-units';
 // Import base auto-generated types
 import type { Patrons as BasePatron, PatronBan as BasePatronBan } from '@core/types/auto/incidents';
 
@@ -40,13 +41,7 @@ export interface Permissions {
 }
 
 // Organization unit (location) types
-export interface OrgUnitType {
-  id: number;
-  label: string;
-  parent: number | null;
-  can_have_staff?: boolean;
-  can_have_patrons?: boolean;
-}
+export type { OrgUnitType };
 
 export interface OrgUnit {
   id: number;
@@ -57,7 +52,7 @@ export interface OrgUnit {
   parent: number | null;  // Match core's OrgUnit type
   unit_type: number;  // The numeric ID of the unit type
   unit_type_label?: string;
-  unit_type_object?: OrgUnitType;  // Full unit type object with can_have_patrons, etc.
+  unit_type_object?: OrgUnitType;  // Full unit type: presence, operator, ...
   children?: OrgUnit[];
   level?: number;  // For UI display
   deleted_at?: string | null;  // Soft delete timestamp

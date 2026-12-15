@@ -41,7 +41,6 @@ interface OrgUnit {
   label: string;
   display_label?: string;
   is_active?: boolean;
-  unit_type_object?: { can_have_patrons?: boolean };
 }
 
 interface SubLocation {

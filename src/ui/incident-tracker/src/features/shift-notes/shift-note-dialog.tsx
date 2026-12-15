@@ -296,8 +296,8 @@ const ShiftNoteDialog: React.FC<ShiftNoteDialogProps> = ({
             />
           ) : (
             /* Entries record where something happened, so they can only
-               be filed at a staffed location. Regions and Root stay
-               visible but unselectable. */
+               be filed at a library service point. Regions, Root and
+               lockers stay visible but unselectable. */
             <LocationSelector
               value={orgUnitCode}
               onChange={setOrgUnitCode}
@@ -305,7 +305,7 @@ const ShiftNoteDialog: React.FC<ShiftNoteDialogProps> = ({
               label="Location"
               autoSetDefault={false}
               disableClearable
-              staffedOnly
+              servicePointsOnly
             />
           )}
 

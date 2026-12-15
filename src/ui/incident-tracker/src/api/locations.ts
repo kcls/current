@@ -24,9 +24,9 @@ export interface Location {
 /**
  * Transform OrgUnit to Location type
  *
- * TODO update this to use unit_type.can_have_patrons, can_have_staff, and depth
- * to determine the use and position for each org unit instead of relying
- * on labels that will change.
+ * TODO update this to use the unit type's presence and operator
+ * (isLibraryServicePoint) and depth to determine the use and position for
+ * each org unit instead of relying on labels that will change.
  */
 const transformToLocation = (orgUnit: OrgUnit): Location => {
   return {

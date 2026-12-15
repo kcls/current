@@ -5,12 +5,43 @@ import { getApiBaseUrl } from '../utils/api-config';
 import { ensureTokenFresh } from '../utils/token-refresh';
 import { authApi } from './auth';
 
+/** How a unit of the type exists (odo 017). */
+export type OrgUnitPresence = 'building' | 'device' | 'mobile' | 'online' | 'grouping';
+
+/** Who runs the service, not who owns the building (odo 017). */
+export type OrgUnitOperator = 'library' | 'partner';
+
 export interface OrgUnitType {
     id: number;
     label: string;
     parent: number | null;
+    /** Absent from an odo older than 017. */
+    presence?: OrgUnitPresence;
+    operator?: OrgUnitOperator;
+    /** An odo older than 017 sends this instead; see isLibraryServicePoint. */
     can_have_staff?: boolean;
-    can_have_patrons?: boolean;
+}
+
+/**
+ * A building, mobile or online service the library runs: where staff work
+ * and incidents happen. Decide by this, never by a type's label, which
+ * each installation names as it likes (odo's org-unit-types doc).
+ *
+ * An odo older than 017 has no presence or operator, so this falls back
+ * to its can_have_staff, which gave the same answer for every type odo
+ * seeded. Drop the fallback once every site runs odo 017 or later.
+ */
+export function isLibraryServicePoint(type: OrgUnitType | undefined): boolean {
+  if (!type) return false;
+  if (type.presence === undefined || type.operator === undefined) {
+    return type.can_have_staff === true;
+  }
+  return (
+    (type.presence === 'building' ||
+      type.presence === 'mobile' ||
+      type.presence === 'online') &&
+    type.operator === 'library'
+  );
 }
 
 export interface OrgUnit {

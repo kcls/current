@@ -32,6 +32,7 @@ use std::sync::Arc;
 use utoipa::ToSchema;
 
 use crate::AppState;
+use crate::service_points;
 use crate::entity::{
     config_shift_note_conduct_area, config_shift_note_setting, config_shift_note_type,
     notification_email_routing, shift_note, shift_note_attachment, shift_note_conduct_area,
@@ -98,35 +99,6 @@ fn validate_text(
     }
     if let Some(v) = patron_description {
         check_len("patron_description", v, MAX_PATRON_DESCRIPTION_LEN)?;
-    }
-    Ok(())
-}
-
-/// Reject an org unit that is not a place someone works.
-///
-/// An entry records where something happened, so it must be filed at a
-/// physical location — a Branch — not at a Region (an organizational
-/// grouping of branches) or at Root. `org.unit_type.can_have_staff` is the
-/// platform's expression of "staff can be here", so this defers to it
-/// rather than hardcoding type names.
-///
-/// The UI already disables non-staff units in its pickers; this is the
-/// guarantee behind that convenience. Best-effort on a lookup failure: if
-/// odo-org cannot be reached we allow the write rather than block entry
-/// on a transient outage, since the scope check has already run.
-async fn validate_staffed_unit(state: &AppState, org_unit: Uuid) -> LocalResult<()> {
-    let Ok(detail) = state.org_client.get_unit_detail_by_uuid(&org_unit).await else {
-        return Ok(());
-    };
-    // odo-org nests the unit under `org_unit`, alongside addresses/hours.
-    let unit = &detail["org_unit"];
-    let can_have_staff = unit["unit_type"]["can_have_staff"].as_bool();
-    if can_have_staff == Some(false) {
-        let label = unit["label"].as_str().unwrap_or("that location");
-        let kind = unit["unit_type"]["label"].as_str().unwrap_or("location");
-        return Err(LocalError::invalid_input(format!(
-            "{label} is a {kind}, not a staffed location — file the entry at a branch"
-        )));
     }
     Ok(())
 }
@@ -926,7 +898,8 @@ pub async fn create_shift_note(
         params.patron_description.as_deref(),
     )?;
 
-    validate_staffed_unit(&state, params.org_unit).await?;
+    // An entry records where something happened: a library service point.
+    service_points::require_service_point_by_uuid(&state, params.org_unit).await?;
     validate_type(&state.db, params.r#type).await?;
     validate_conduct_areas(&state.db, &params.conduct_areas).await?;
     validate_attachments(&state, user_id, &params.attachments).await?;

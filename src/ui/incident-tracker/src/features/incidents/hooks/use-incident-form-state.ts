@@ -20,7 +20,7 @@ import type {
 import { useScrollToError } from '../../../shared/hooks';
 import { getLibraryToday, getLibraryNowTime, localDateTimeToUtc } from '../../../shared/utils/date-utils';
 import { letterNeedsViolationSelection } from '../../../shared/utils/ban-letter-templates';
-import { authApi } from '@core';
+import { authApi, isLibraryServicePoint } from '@core';
 import type { FileUploadResponse } from '@core/api/upload';
 import type { PatronDetails } from '../../../types/patron';
 
@@ -134,7 +134,7 @@ export function useIncidentFormState(options: UseIncidentFormStateOptions) {
     const filteredLocations = locations
       .filter((loc) => {
         if (loc.is_active === false) return false;
-        return loc.unit_type_object?.can_have_patrons !== false;
+        return isLibraryServicePoint(loc.unit_type_object);
       })
       .sort((a, b) => (a.display_label || a.label).localeCompare(b.display_label || b.label));
 
@@ -170,7 +170,7 @@ export function useIncidentFormState(options: UseIncidentFormStateOptions) {
       if (
         currentLocation &&
         (currentLocation.is_active === false ||
-          currentLocation.unit_type_object?.can_have_patrons === false)
+          !isLibraryServicePoint(currentLocation.unit_type_object))
       ) {
         setFormData((prev) => ({ ...prev, org_unit: null }));
         setErrors((prev) => ({
