@@ -29,19 +29,25 @@ is the reference implementation for Odo applications.
 - `src/sqitch/core/` — sqitch project: 001 incidents baseline
   (self-contained snapshot) + 002 reference seed (incident templates,
   categories, link types, age ranges, sub-locations, ban letters).
-- `src/odo-registration/` — `manifest.json`: everything Current installs
-  into the odo platform (permissions, incident-* roles, grants,
-  notification templates, asset directories, SAML attr→role maps).
-  Applied from the odo checkout with
-  `odo/scripts/load-data-manifest.sh <path-or-https-url to manifest.json>` —
-  the `odo-registration` account ships disabled, and that script is what
-  enables it for the length of a run, so nothing here holds registration
-  credentials. Upsert-only; re-running is safe.
+- `src/sqitch/odo-registration/` — sqitch project `current-odo`, deployed
+  into **odo's** database: everything Current installs in the platform
+  (permissions, incident-* roles, grants, notification templates, asset
+  directories with their upload routing). It replaced the registration
+  manifest odo-register applied, which could only create; changes here
+  can update and remove too. Rules and the tables it may write: odo's
+  `docs/tech-docs/writing-data-in-sql.md`. The `current-migrate` image
+  deploys it after Current's schema when given `ODO_DATABASE_URL`; in dev,
+  `manage-database.sh deploy-registration` (odo's script, which connects
+  to odo's database for the `*-registration` commands; odo's `revert-all`
+  and `reset-demo` refuse while it is deployed). Templates go in a
+  `$templates$` JSON block (one object per template, with its `sample_data`) so
+  `src/rust/current/tests/odo_registration_templates.rs` renders each
+  one, the check odo-notify's API made on create. 001 inserts only what
+  is missing, so it is a no-op where odo-register installed the rows.
 - `tests/fixtures/` — e2e fixtures, split by where they land:
   `fixtures.json` (users with passwords + role assignments) is platform
-  data applied from odo with `load-data-manifest.sh`, exactly like the
-  manifest; the review-chain SQL goes to Current's own database via
-  `manage-database.sh deploy-test`.
+  data applied from odo with `load-data-manifest.sh`; the review-chain
+  SQL goes to Current's own database via `manage-database.sh deploy-test`.
 - `tests/integration/` (the `current_mod` suite), `tests/e2e/`
   (Playwright, `current` project), `tests/db/` (pgTAP).
 - `k8s/` — each service directory owns its manifests: `current/` has
@@ -92,7 +98,7 @@ is the reference implementation for Odo applications.
 - Fresh install order: create the `current` role and an empty database it
   owns on the PostgreSQL server by hand (Current does not own the server
   and no script creates them) → `manage-database.sh deploy` →
-  (from the odo checkout) `load-data-manifest.sh <current>/src/odo-registration/manifest.json`
+  `manage-database.sh deploy-registration` (into odo's database)
   → (from odo) `load-data-manifest.sh <current>/tests/fixtures/fixtures.json` →
   `manage-database.sh deploy-test`. All idempotent; re-running is always
   safe. (See the README for the full sequence.)
@@ -114,9 +120,11 @@ is the reference implementation for Odo applications.
   `tests/fixtures/fixtures.json` — and grants nothing on the platform's
   `e2e.*` users, so the odo and current suites never interact.
 - Anything Current needs installed in the platform goes in the
-  registration manifest — never direct SQL against the odo database.
-  Current has no odo-database connection at all; test-user passwords are
-  set through `user/create` in `fixtures.json` (8-char minimum, hence
+  odo-registration sqitch project, and only into the tables odo's
+  `docs/tech-docs/writing-data-in-sql.md` opens to apps. The services
+  still have no odo-database connection: only `current-migrate` gets
+  `ODO_DATABASE_URL`, for that project. Test-user passwords are set
+  through `user/create` in `fixtures.json` (8-char minimum, hence
   `test123!`).
 - Soft deletes only (`deleted_at`); a DB trigger blocks hard deletes.
 

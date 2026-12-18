@@ -34,8 +34,9 @@ services:
 # or deploy-service.sh, which read only `services`.
 images:
 
-  # Schema migrations: the core sqitch project at this release, for a
-  # deployment repository to run before rolling out the services.
+  # Schema migrations: the core sqitch project at this release, plus what
+  # it installs in odo's database (odo-registration), for a deployment
+  # repository to run before rolling out the services.
   current-migrate:
     build:
       dockerfile: src/sqitch/Dockerfile

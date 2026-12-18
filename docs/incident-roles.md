@@ -54,7 +54,7 @@ roles at different locations.
 ## How roles are assigned
 
 The roles themselves are installed into the platform by Current's
-registration manifest. Assignments to people happen in the Odo
+`src/sqitch/odo-registration` project. Assignments to people happen in the Odo
 platform, either automatically — SSO logins map job titles to roles —
 or manually by a platform administrator.
 

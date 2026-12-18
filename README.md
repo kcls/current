@@ -54,14 +54,27 @@ $ODO_HOME/scripts/manage-database.sh deploy-demo
 $ODO_HOME/scripts/build-and-deploy-service.sh --all
 ```
 
-### Bulk-Load Odo Data
+### Install Current's Data in Odo
 
-Bulk data loads (users, roles, permissions, etc.) also run from the Odo
-checkout (`$ODO_HOME`, above).
+Current's permissions, roles, grants, notification templates and asset
+directories go into odo's database through their own sqitch project,
+`src/sqitch/odo-registration`. Deploy it once odo's schema is in place,
+and before the test fixtures below, whose users hold Current's roles.
+Run from this checkout, it connects to odo's database, not Current's.
 
 ```bash
-$ODO_HOME/scripts/load-data-manifest.sh ./src/odo-registration/manifest.json
+$ODO_HOME/scripts/manage-database.sh deploy-registration
+# also status-registration, verify-registration, revert-registration
 ```
+
+While it is deployed, odo's `revert-all` and `reset-demo` refuse to run,
+since it depends on odo's schema. To rebuild odo's database, run
+`revert-registration` here first, then `deploy-registration` again
+afterwards.
+
+On a cluster, the `current-migrate` image does this itself after
+Current's schema, when it is given `ODO_DATABASE_URL`.
+
 ### Setup Tests
 
 These steps create test accounts with well-known passwords and are meant
