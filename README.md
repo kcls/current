@@ -82,8 +82,9 @@ for dev/demo servers only.
 
 
 ```bash
-# Bulk load test data housed in Odo
-$ODO_HOME/scripts/load-data-manifest.sh tests/fixtures/fixtures.json
+# Current's test users and their roles, in odo's database
+# (tests/fixtures/odo-registration/; needs deploy-registration first)
+$ODO_HOME/scripts/manage-database.sh deploy-test-registration
 
 # Load Current's local test data
 $ODO_HOME/scripts/manage-database.sh deploy-test

@@ -5,9 +5,10 @@
 -- e2e.odo.staff is NOT in the chain - they only create incidents.
 --
 -- Org units and users are referenced by their stable uuids (pinned by
--- the platform seed / fixtures.json); review groups carry pinned ids
--- (9102/9103) that tests reference. The companion authz grant
--- (e2e.current.coord -> incident-manager @ root) lives in fixtures.json.
+-- the platform seed / odo-registration/001_e2e_users.sql); review groups
+-- carry pinned ids (9102/9103) that tests reference. The companion authz
+-- grant (e2e.current.coord -> incident-manager @ root) lives in
+-- odo-registration/001_e2e_users.sql, in odo's database.
 --
 -- Post-split: Current's database has no org schema, so MAIN's uuid is
 -- the pinned platform-demo-seed literal rather than an org.unit lookup

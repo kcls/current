@@ -45,9 +45,10 @@ is the reference implementation for Odo applications.
   one, the check odo-notify's API made on create. 001 inserts only what
   is missing, so it is a no-op where odo-register installed the rows.
 - `tests/fixtures/` — e2e fixtures, split by where they land:
-  `fixtures.json` (users with passwords + role assignments) is platform
-  data applied from odo with `load-data-manifest.sh`; the review-chain
-  SQL goes to Current's own database via `manage-database.sh deploy-test`.
+  `odo-registration/` (users with passwords + role assignments) goes to
+  odo's database via `manage-database.sh deploy-test-registration`; the
+  review-chain SQL goes to Current's own database via
+  `manage-database.sh deploy-test`.
 - `tests/integration/` (the `current_mod` suite), `tests/e2e/`
   (Playwright, `current` project), `tests/db/` (pgTAP).
 - `k8s/` — each service directory owns its manifests: `current/` has
@@ -98,10 +99,10 @@ is the reference implementation for Odo applications.
 - Fresh install order: create the `current` role and an empty database it
   owns on the PostgreSQL server by hand (Current does not own the server
   and no script creates them) → `manage-database.sh deploy` →
-  `manage-database.sh deploy-registration` (into odo's database)
-  → (from odo) `load-data-manifest.sh <current>/tests/fixtures/fixtures.json` →
-  `manage-database.sh deploy-test`. All idempotent; re-running is always
-  safe. (See the README for the full sequence.)
+  `manage-database.sh deploy-registration` (into odo's database) →
+  `manage-database.sh deploy-test-registration` (test users, also odo's)
+  → `manage-database.sh deploy-test`. All idempotent; re-running is
+  always safe. (See the README for the full sequence.)
 
 ## Conventions that matter
 
@@ -117,15 +118,16 @@ is the reference implementation for Odo applications.
   users — `…-0201` e2e.current.coord / `…-0202` e2e.current.manager / `…-0203`
   e2e.current.admin / `…-0204` e2e.current.staff / `…-0205` e2e.current.data
   (read-only), defined in
-  `tests/fixtures/fixtures.json` — and grants nothing on the platform's
-  `e2e.*` users, so the odo and current suites never interact.
+  `tests/fixtures/odo-registration/001_e2e_users.sql` — and grants
+  nothing on the platform's `e2e.*` users, so the odo and current suites
+  never interact.
 - Anything Current needs installed in the platform goes in the
   odo-registration sqitch project, and only into the tables odo's
   `docs/tech-docs/writing-data-in-sql.md` opens to apps. The services
   still have no odo-database connection: only `current-migrate` gets
-  `ODO_DATABASE_URL`, for that project. Test-user passwords are set
-  through `user/create` in `fixtures.json` (8-char minimum, hence
-  `test123!`).
+  `ODO_DATABASE_URL`, for that project. Test-user passwords
+  (`test123!`) are set in that SQL fixture, which skips `user/create`'s
+  8-character minimum; keep them at least that long anyway.
 - Soft deletes only (`deleted_at`); a DB trigger blocks hard deletes.
 
 ## Gotchas
